@@ -102,9 +102,9 @@ export default function LoginPage() {
         <div className="w-full max-w-md mx-auto">
           {/* Mobile logo */}
           <div className="lg:hidden flex justify-center mb-8">
-            <Link href="/" className="h-14 w-14 rounded-2xl gradient-primary flex items-center justify-center text-white shadow-lg shadow-blue-900/20 font-bold text-2xl">
-              U
-            </Link>
+            <Link href="/" className="h-16 w-16 shrink-0 hover:scale-105 transition-transform">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/4/4e/Logo_UNESA_%28Universitas_Negeri_Surabaya%29.png" alt="UNESA Logo" className="h-full w-full object-contain drop-shadow-md" />
+          </Link>
           </div>
 
           <div className="mb-8">
