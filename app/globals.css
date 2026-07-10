@@ -380,6 +380,14 @@ body {
     transition: border-color var(--transition-base), box-shadow var(--transition-base), background var(--transition-base);
   }
 
+  .input-field.pl-10 {
+    padding-left: 2.5rem !important;
+  }
+
+  .input-field.pr-10 {
+    padding-right: 2.5rem !important;
+  }
+
   .input-field::placeholder {
     color: var(--text-muted);
   }
