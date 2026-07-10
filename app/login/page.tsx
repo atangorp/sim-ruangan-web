@@ -62,8 +62,8 @@ export default function LoginPage() {
 
         {/* Content */}
         <div className="relative z-10 flex flex-col justify-center p-16 max-w-lg">
-          <div className="h-14 w-14 rounded-2xl bg-white/10 backdrop-blur-sm flex items-center justify-center text-white font-bold text-2xl border border-white/10 mb-8">
-            U
+          <div className="h-16 w-16 rounded-2xl bg-white p-2.5 flex items-center justify-center mb-8 shadow-xl">
+            <img src="/logo-unesa.png" alt="UNESA Logo" className="h-full w-full object-contain drop-shadow-sm" />
           </div>
           <h2 className="text-3xl font-extrabold text-white tracking-tight mb-4">
             SIM Peminjaman Ruangan
