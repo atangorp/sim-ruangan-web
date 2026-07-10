@@ -78,7 +78,7 @@ export default async function MahasiswaPage() {
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 shrink-0">
-              <img src="/unesa-logo.png" alt="UNESA Logo" className="h-full w-full object-contain" />
+              <img src="/logo-unesa.png" alt="UNESA Logo" className="h-full w-full object-contain" />
             </div>
             <div>
               <span className="font-bold text-slate-800 tracking-tight block leading-tight">Portal Mahasiswa</span>

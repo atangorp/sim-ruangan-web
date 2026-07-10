@@ -106,7 +106,7 @@ export default function RegisterPage() {
         {/* Logo */}
         <div className="flex justify-center mb-6">
           <Link href="/" className="h-16 w-16 shrink-0 hover:scale-105 transition-transform">
-            <img src="/unesa-logo.png" alt="UNESA Logo" className="h-full w-full object-contain drop-shadow-md" />
+            <img src="/logo-unesa.png" alt="UNESA Logo" className="h-full w-full object-contain drop-shadow-md" />
           </Link>
         </div>
 
