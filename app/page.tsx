@@ -100,10 +100,13 @@ export default function Home() {
                 <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
               </Link>
               <a
-                href="#fitur"
+                href="https://t.me/simruangan_unesa_bot"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="btn btn-secondary btn-lg w-full sm:w-auto"
               >
-                Pelajari Fitur
+                <Bot className="h-5 w-5" />
+                Coba Telegram Bot
               </a>
             </div>
 
