@@ -27,7 +27,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 shrink-0">
-              <img src="https://upload.wikimedia.org/wikipedia/commons/4/4e/Logo_UNESA_%28Universitas_Negeri_Surabaya%29.png" alt="UNESA Logo" className="h-full w-full object-contain" />
+              <img src="/unesa-logo.png" alt="UNESA Logo" className="h-full w-full object-contain" />
             </div>
             <div>
               <span className="font-bold text-slate-800 tracking-tight block leading-tight">
@@ -457,7 +457,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="h-8 w-8 shrink-0">
-              <img src="https://upload.wikimedia.org/wikipedia/commons/4/4e/Logo_UNESA_%28Universitas_Negeri_Surabaya%29.png" alt="UNESA Logo" className="h-full w-full object-contain" />
+              <img src="/unesa-logo.png" alt="UNESA Logo" className="h-full w-full object-contain" />
             </div>
             <p className="text-sm text-slate-500">
               &copy; {new Date().getFullYear()} Universitas Negeri Surabaya
