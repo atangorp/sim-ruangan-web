@@ -21,7 +21,6 @@ const DAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
 function getWeekDates(offset: number): Date[] {
   const now = new Date()
   const dayOfWeek = now.getDay()
-  // Senin = 1 di getDay(), shift supaya Senin = index 0
   const monday = new Date(now)
   monday.setDate(now.getDate() - ((dayOfWeek === 0 ? 7 : dayOfWeek) - 1) + offset * 7)
   monday.setHours(0, 0, 0, 0)
@@ -47,10 +46,19 @@ export default function WeeklyCalendar({ rooms }: { rooms: Room[] }) {
   const [weekOffset, setWeekOffset] = useState(0)
   const [reservations, setReservations] = useState<Reservation[]>([])
   const [loading, setLoading] = useState(false)
+  const [currentHour, setCurrentHour] = useState(new Date().getHours())
 
   const weekDates = getWeekDates(weekOffset)
   const weekStart = formatDateISO(weekDates[0])
   const weekEnd = formatDateISO(weekDates[6])
+
+  // Update current hour every minute for the time indicator
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentHour(new Date().getHours())
+    }, 60000)
+    return () => clearInterval(interval)
+  }, [])
 
   const fetchReservations = useCallback(async () => {
     if (!selectedRoomId) return
@@ -73,7 +81,6 @@ export default function WeeklyCalendar({ rooms }: { rooms: Room[] }) {
     fetchReservations()
   }, [fetchReservations])
 
-  // Cek apakah suatu jam tumpang tindih dengan reservasi
   function getReservationsForSlot(dateStr: string, hour: number): Reservation[] {
     const slotStart = `${String(hour).padStart(2, '0')}:00:00`
     const slotEnd = `${String(hour + 1).padStart(2, '0')}:00:00`
@@ -87,6 +94,7 @@ export default function WeeklyCalendar({ rooms }: { rooms: Room[] }) {
   }
 
   const isToday = (d: Date) => formatDateISO(d) === formatDateISO(new Date())
+  const isTodayInWeek = weekDates.some(isToday)
 
   if (rooms.length === 0) return null
 
@@ -97,7 +105,7 @@ export default function WeeklyCalendar({ rooms }: { rooms: Room[] }) {
         <select
           value={selectedRoomId}
           onChange={(e) => setSelectedRoomId(e.target.value)}
-          className="px-3 py-2 border border-slate-200 bg-slate-50/50 rounded-xl text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-900"
+          className="input-field max-w-xs"
         >
           {rooms.map((r) => (
             <option key={r.id} value={r.id}>
@@ -110,21 +118,21 @@ export default function WeeklyCalendar({ rooms }: { rooms: Room[] }) {
           <button
             type="button"
             onClick={() => setWeekOffset((w) => w - 1)}
-            className="h-8 w-8 rounded-lg border border-slate-200 hover:bg-slate-100 flex items-center justify-center transition-colors"
+            className="btn btn-sm btn-secondary h-8 w-8 p-0"
           >
             <ChevronLeft className="h-4 w-4 text-slate-600" />
           </button>
           <button
             type="button"
             onClick={() => setWeekOffset(0)}
-            className="px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200/50 rounded-lg hover:bg-blue-100 transition-colors"
+            className="btn btn-sm bg-blue-50 text-blue-700 border border-blue-200/50 hover:bg-blue-100"
           >
             Minggu Ini
           </button>
           <button
             type="button"
             onClick={() => setWeekOffset((w) => w + 1)}
-            className="h-8 w-8 rounded-lg border border-slate-200 hover:bg-slate-100 flex items-center justify-center transition-colors"
+            className="btn btn-sm btn-secondary h-8 w-8 p-0"
           >
             <ChevronRight className="h-4 w-4 text-slate-600" />
           </button>
@@ -139,8 +147,8 @@ export default function WeeklyCalendar({ rooms }: { rooms: Room[] }) {
       {/* Calendar Grid */}
       <div className="relative overflow-x-auto rounded-xl border border-slate-200">
         {loading && (
-          <div className="absolute inset-0 bg-white/70 z-10 flex items-center justify-center">
-            <Loader2 className="h-5 w-5 animate-spin text-blue-900" />
+          <div className="absolute inset-0 bg-white/70 z-10 flex items-center justify-center backdrop-blur-sm">
+            <Loader2 className="h-5 w-5 animate-spin text-blue-700" />
           </div>
         )}
 
@@ -161,7 +169,7 @@ export default function WeeklyCalendar({ rooms }: { rooms: Room[] }) {
                   }`}
                 >
                   <span className="block">{DAYS[i]}</span>
-                  <span className={`block text-[10px] mt-0.5 ${isToday(d) ? 'text-blue-600' : 'text-slate-400'}`}>
+                  <span className={`block text-[10px] mt-0.5 ${isToday(d) ? 'text-blue-600 font-bold' : 'text-slate-400'}`}>
                     {formatDateShort(d)}
                   </span>
                 </th>
@@ -169,41 +177,61 @@ export default function WeeklyCalendar({ rooms }: { rooms: Room[] }) {
             </tr>
           </thead>
           <tbody>
-            {HOURS.map((hour) => (
-              <tr key={hour}>
-                <td className="sticky left-0 z-[5] bg-white border-r border-b border-slate-100 px-2 py-2 text-slate-500 font-medium whitespace-nowrap">
-                  {String(hour).padStart(2, '0')}:00
-                </td>
-                {weekDates.map((d, dayIdx) => {
-                  const dateStr = formatDateISO(d)
-                  const slotReservations = getReservationsForSlot(dateStr, hour)
-                  const isOccupied = slotReservations.length > 0
+            {HOURS.map((hour) => {
+              const isCurrentHour = isTodayInWeek && hour === currentHour
 
-                  return (
-                    <td
-                      key={dayIdx}
-                      className={`border-b border-slate-100 px-1 py-1.5 text-center align-top ${
-                        isToday(d) ? 'bg-blue-50/30' : ''
-                      }`}
-                    >
-                      {isOccupied ? (
-                        <div className="bg-rose-50 border border-rose-200/60 rounded-md px-1.5 py-1 text-[10px] text-rose-700 font-medium leading-tight truncate" title={slotReservations.map((r) => `${r.borrower_name} (${r.start_time?.slice(0, 5)}-${r.end_time?.slice(0, 5)})`).join(', ')}>
-                          {slotReservations[0].borrower_name.split(' ')[0]}
-                        </div>
-                      ) : (
-                        <div className="h-5 rounded-md bg-emerald-50/50 border border-emerald-100/40" title="Tersedia" />
-                      )}
-                    </td>
-                  )
-                })}
-              </tr>
-            ))}
+              return (
+                <tr key={hour} className={isCurrentHour ? 'relative' : ''}>
+                  <td className={`sticky left-0 z-[5] border-r border-b border-slate-100 px-2 py-2 font-medium whitespace-nowrap ${
+                    isCurrentHour ? 'bg-blue-50 text-blue-700 font-bold' : 'bg-white text-slate-500'
+                  }`}>
+                    {String(hour).padStart(2, '0')}:00
+                  </td>
+                  {weekDates.map((d, dayIdx) => {
+                    const dateStr = formatDateISO(d)
+                    const slotReservations = getReservationsForSlot(dateStr, hour)
+                    const isOccupied = slotReservations.length > 0
+                    const isTodaySlot = isToday(d)
+                    const isNowSlot = isTodaySlot && hour === currentHour
+
+                    return (
+                      <td
+                        key={dayIdx}
+                        className={`border-b border-slate-100 px-1 py-1.5 text-center align-top relative ${
+                          isNowSlot
+                            ? 'bg-blue-50/50'
+                            : isTodaySlot
+                              ? 'bg-blue-50/20'
+                              : ''
+                        }`}
+                      >
+                        {/* Current time indicator */}
+                        {isNowSlot && (
+                          <div className="absolute top-0 left-0 right-0 h-0.5 bg-blue-500 z-[2]" />
+                        )}
+
+                        {isOccupied ? (
+                          <div
+                            className="bg-rose-50 border border-rose-200/60 rounded-md px-1.5 py-1 text-[10px] text-rose-700 font-medium leading-tight truncate cursor-default"
+                            title={slotReservations.map((r) => `${r.borrower_name} (${r.start_time?.slice(0, 5)}–${r.end_time?.slice(0, 5)})`).join(', ')}
+                          >
+                            {slotReservations[0].borrower_name.split(' ')[0]}
+                          </div>
+                        ) : (
+                          <div className="h-5 rounded-md bg-emerald-50/60 border border-emerald-100/40" title="Tersedia" />
+                        )}
+                      </td>
+                    )
+                  })}
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>
 
       {/* Legend */}
-      <div className="flex items-center gap-4 text-[11px] text-slate-500">
+      <div className="flex items-center gap-5 text-[11px] text-slate-500">
         <span className="flex items-center gap-1.5">
           <span className="h-3 w-3 rounded-sm bg-emerald-50 border border-emerald-100" />
           Tersedia
@@ -212,6 +240,12 @@ export default function WeeklyCalendar({ rooms }: { rooms: Room[] }) {
           <span className="h-3 w-3 rounded-sm bg-rose-50 border border-rose-200/60" />
           Terpakai
         </span>
+        {isTodayInWeek && (
+          <span className="flex items-center gap-1.5">
+            <span className="h-0.5 w-3 bg-blue-500 rounded-full" />
+            Jam Sekarang
+          </span>
+        )}
       </div>
     </div>
   )

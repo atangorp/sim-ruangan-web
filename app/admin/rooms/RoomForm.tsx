@@ -65,8 +65,8 @@ export default function RoomForm({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md border border-slate-100 overflow-hidden">
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-content max-w-md" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
           <h3 className="text-lg font-bold text-slate-900">
@@ -92,7 +92,7 @@ export default function RoomForm({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ruang Seminar Lt.3"
-              className="block w-full px-3.5 py-2.5 border border-slate-200 bg-slate-50/50 rounded-xl text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+              className="input-field"
               required
             />
           </div>
@@ -106,7 +106,7 @@ export default function RoomForm({
               min={1}
               value={capacity}
               onChange={(e) => setCapacity(Number(e.target.value))}
-              className="block w-full px-3.5 py-2.5 border border-slate-200 bg-slate-50/50 rounded-xl text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+              className="input-field"
               required
             />
           </div>
@@ -120,13 +120,13 @@ export default function RoomForm({
               value={facilitiesStr}
               onChange={(e) => setFacilitiesStr(e.target.value)}
               placeholder="Proyektor, AC, Whiteboard, Sound System"
-              className="block w-full px-3.5 py-2.5 border border-slate-200 bg-slate-50/50 rounded-xl text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+              className="input-field"
             />
           </div>
 
           {message && (
             <div
-              className={`p-3 rounded-xl border flex gap-2 items-center text-sm ${
+              className={`p-3 rounded-xl border flex gap-2 items-center text-sm animate-fade-in-down ${
                 isError
                   ? 'bg-rose-50 border-rose-100 text-rose-700'
                   : 'bg-emerald-50 border-emerald-100 text-emerald-700'
@@ -145,14 +145,14 @@ export default function RoomForm({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2.5 px-4 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+              className="btn btn-secondary flex-1"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isPending}
-              className="flex-1 py-2.5 px-4 border border-transparent rounded-xl shadow-md text-sm font-semibold text-white bg-amber-600 hover:bg-amber-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-600 disabled:opacity-50 transition-all duration-200 flex items-center justify-center gap-2"
+              className="btn btn-accent flex-1"
             >
               {isPending ? (
                 <>

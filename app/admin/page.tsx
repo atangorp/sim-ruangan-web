@@ -4,7 +4,8 @@ import Link from 'next/link'
 import ApprovalButtons from './ApprovalButtons'
 import AccountButtons from './AccountButtons'
 import LogoutButton from '@/app/components/LogoutButton'
-import { User, ClipboardList, UserCheck, DoorOpen, Inbox, CheckSquare, Eye } from '@/app/components/Icons'
+import StatusBadge from '@/app/components/StatusBadge'
+import { User, ClipboardList, UserCheck, DoorOpen, Inbox, CheckSquare, Eye, BarChart3, History } from '@/app/components/Icons'
 
 export default async function AdminPage() {
   const supabase = await createClient()
@@ -28,7 +29,15 @@ export default async function AdminPage() {
     .eq('status', 'Pending')
     .order('date')
 
-  // Akun belum aktif (Fitur 4)
+  // Reservasi terbaru (semua status, untuk tab riwayat)
+  const { data: recentReservations } = await supabase
+    .from('reservations')
+    .select('id, date, start_time, end_time, borrower_name, organization_name, status, rooms(name)')
+    .neq('status', 'Pending')
+    .order('date', { ascending: false })
+    .limit(20)
+
+  // Akun belum aktif
   const { data: inactiveAccounts } = await supabase
     .from('profiles')
     .select('id, full_name, email, role, created_at')
@@ -36,29 +45,35 @@ export default async function AdminPage() {
     .eq('role', 'mahasiswa')
     .order('created_at', { ascending: false })
 
+  const pendingCount = pending?.length ?? 0
+  const inactiveCount = inactiveAccounts?.length ?? 0
+  const recentCount = recentReservations?.length ?? 0
+
   return (
     <div className="min-h-screen bg-slate-50/50 flex flex-col">
-      {/* Navbar */}
-      <header className="border-b border-slate-100 bg-white sticky top-0 z-50 shadow-sm">
+      {/* ═══════════════════════════════════════════════════
+          NAVBAR
+         ═══════════════════════════════════════════════════ */}
+      <header className="navbar bg-white/90 backdrop-blur-lg shadow-sm">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-amber-600 flex items-center justify-center text-white font-bold text-lg">
+            <div className="h-10 w-10 rounded-xl gradient-accent flex items-center justify-center text-white font-bold text-lg shadow-md shadow-amber-600/15">
               A
             </div>
             <div>
               <span className="font-bold text-slate-800 tracking-tight block leading-tight">Dashboard Admin</span>
-              <span className="text-xs text-slate-500 font-medium">SIM-RUANGAN</span>
+              <span className="text-[11px] text-slate-500 font-medium">SIM-RUANGAN</span>
             </div>
           </div>
           <div className="flex items-center gap-3">
             <Link
               href="/admin/rooms"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-amber-700 bg-amber-50 border border-amber-200/50 rounded-lg hover:bg-amber-100 transition-colors"
+              className="hide-mobile btn btn-sm bg-amber-50 text-amber-700 border border-amber-200/50 hover:bg-amber-100"
             >
               <DoorOpen className="h-3.5 w-3.5" />
               Kelola Ruangan
             </Link>
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100/80 text-slate-700 text-sm font-semibold">
+            <div className="hide-mobile flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100/80 text-slate-700 text-sm font-semibold">
               <User className="h-4 w-4 text-amber-600" />
               {profile?.full_name}
             </div>
@@ -67,93 +82,108 @@ export default async function AdminPage() {
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-10 space-y-8">
-        {/* Title area */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">Persetujuan Peminjaman Ruangan</h1>
-            <p className="text-slate-500 text-sm">
-              Kelola pengajuan permohonan peminjaman ruangan kuliah dan fasilitas fakultas.
-            </p>
-          </div>
+      {/* ═══════════════════════════════════════════════════
+          MAIN CONTENT
+         ═══════════════════════════════════════════════════ */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-8 space-y-8">
+        {/* Title */}
+        <div className="animate-fade-in-up fill-mode-both">
+          <h1 className="text-2xl font-bold text-slate-900">Persetujuan Peminjaman Ruangan</h1>
+          <p className="text-slate-500 text-sm mt-1">
+            Kelola pengajuan permohonan peminjaman ruangan kuliah dan fasilitas fakultas.
+          </p>
         </div>
 
         {/* Stats cards */}
-        <div className="grid sm:grid-cols-3 gap-6">
-          <div className="bg-white border border-slate-100 rounded-2xl shadow-sm p-6 flex items-center gap-4">
-            <div className="h-12 w-12 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center">
+        <div className="grid sm:grid-cols-3 gap-5 animate-fade-in-up fill-mode-both delay-100">
+          <div className="card p-5 flex items-center gap-4 relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-amber-100/60 to-transparent rounded-bl-full" />
+            <div className="h-12 w-12 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center relative z-10">
               <ClipboardList className="h-6 w-6" />
             </div>
-            <div>
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Menunggu Approval</span>
-              <span className="text-2xl font-bold text-slate-950 block mt-0.5">{pending?.length ?? 0} Permohonan</span>
+            <div className="relative z-10">
+              <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">Menunggu Approval</span>
+              <span className="text-2xl font-bold text-slate-900 block mt-0.5">{pendingCount}</span>
             </div>
           </div>
-          <div className="bg-white border border-slate-100 rounded-2xl shadow-sm p-6 flex items-center gap-4">
-            <div className="h-12 w-12 rounded-xl bg-blue-50 text-blue-700 border border-blue-100 flex items-center justify-center">
+          <div className="card p-5 flex items-center gap-4 relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-blue-100/60 to-transparent rounded-bl-full" />
+            <div className="h-12 w-12 rounded-xl bg-blue-50 text-blue-700 border border-blue-100 flex items-center justify-center relative z-10">
               <UserCheck className="h-6 w-6" />
             </div>
-            <div>
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Akun Belum Aktif</span>
-              <span className="text-2xl font-bold text-slate-950 block mt-0.5">{inactiveAccounts?.length ?? 0} Akun</span>
+            <div className="relative z-10">
+              <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">Akun Belum Aktif</span>
+              <span className="text-2xl font-bold text-slate-900 block mt-0.5">{inactiveCount}</span>
+            </div>
+          </div>
+          <div className="card p-5 flex items-center gap-4 relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-emerald-100/60 to-transparent rounded-bl-full" />
+            <div className="h-12 w-12 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center relative z-10">
+              <BarChart3 className="h-6 w-6" />
+            </div>
+            <div className="relative z-10">
+              <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">Sudah Diproses</span>
+              <span className="text-2xl font-bold text-slate-900 block mt-0.5">{recentCount}</span>
             </div>
           </div>
         </div>
 
         {/* Pending Requests Card */}
-        <div className="bg-white border border-slate-100 rounded-2xl shadow-sm p-6 overflow-hidden">
+        <div className="card p-6 overflow-hidden animate-fade-in-up fill-mode-both delay-200">
           <div className="flex items-center gap-2 mb-6 border-b border-slate-100 pb-4">
             <Inbox className="h-5 w-5 text-amber-600" />
             <h2 className="text-lg font-bold text-slate-900">Daftar Pengajuan Masuk</h2>
+            {pendingCount > 0 && (
+              <span className="ml-auto badge badge-pending">{pendingCount} menunggu</span>
+            )}
           </div>
 
           {pending && pending.length > 0 ? (
             <div className="overflow-x-auto -mx-6">
               <div className="inline-block min-w-full align-middle px-6">
-                <table className="min-w-full divide-y divide-slate-200">
+                <table className="min-w-full">
                   <thead>
                     <tr>
-                      <th className="py-3.5 px-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Peminjam</th>
-                      <th className="py-3.5 px-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Ruangan</th>
-                      <th className="py-3.5 px-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Tanggal</th>
-                      <th className="py-3.5 px-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Waktu</th>
-                      <th className="py-3.5 px-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Keperluan</th>
-                      <th className="py-3.5 px-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Proposal</th>
-                      <th className="py-3.5 px-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Aksi</th>
+                      <th className="table-header">Peminjam</th>
+                      <th className="table-header">Ruangan</th>
+                      <th className="table-header">Tanggal</th>
+                      <th className="table-header">Waktu</th>
+                      <th className="table-header">Keperluan</th>
+                      <th className="table-header">Proposal</th>
+                      <th className="table-header">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody>
                     {pending.map((r) => (
-                      <tr key={r.id} className="hover:bg-slate-50/50 transition-colors">
-                        <td className="py-4.5 px-4 text-sm">
-                          <div className="font-semibold text-slate-900">{r.borrower_name}</div>
+                      <tr key={r.id} className="table-row">
+                        <td className="table-cell">
+                          <span className="font-semibold text-slate-900">{r.borrower_name}</span>
                         </td>
                         {/* @ts-expect-error -- relasi rooms via join, tipe disederhanakan untuk starter */}
-                        <td className="py-4.5 px-4 text-sm text-slate-800 font-semibold">{r.rooms?.name}</td>
-                        <td className="py-4.5 px-4 text-sm text-slate-600">{r.date}</td>
-                        <td className="py-4.5 px-4 text-sm text-slate-600">
-                          {r.start_time?.slice(0, 5)} - {r.end_time?.slice(0, 5)}
+                        <td className="table-cell font-semibold text-slate-800">{r.rooms?.name}</td>
+                        <td className="table-cell">{r.date}</td>
+                        <td className="table-cell">
+                          {r.start_time?.slice(0, 5)} – {r.end_time?.slice(0, 5)}
                         </td>
-                        <td className="py-4.5 px-4 text-sm text-slate-600 max-w-xs truncate" title={r.organization_name ?? ''}>
+                        <td className="table-cell max-w-[140px] truncate" title={r.organization_name ?? ''}>
                           {r.organization_name}
                         </td>
-                        <td className="py-4.5 px-4 text-sm">
+                        <td className="table-cell">
                           {r.proposal_url ? (
                             <a
                               href={r.proposal_url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200/50 rounded-lg hover:bg-blue-100 transition-colors"
+                              className="btn btn-sm bg-blue-50 text-blue-700 border border-blue-200/50 hover:bg-blue-100"
                             >
                               <Eye className="h-3 w-3" />
-                              Lihat PDF
+                              PDF
                             </a>
                           ) : (
-                            <span className="text-xs text-slate-400 italic">Tidak ada</span>
+                            <span className="text-xs text-slate-400 italic">—</span>
                           )}
                         </td>
-                        <td className="py-4.5 px-4 text-sm">
+                        <td className="table-cell">
                           <ApprovalButtons reservationId={r.id} />
                         </td>
                       </tr>
@@ -164,44 +194,89 @@ export default async function AdminPage() {
             </div>
           ) : (
             <div className="text-center py-12 border border-dashed border-slate-200 rounded-2xl">
-              <CheckSquare className="h-8 w-8 text-slate-400 mx-auto mb-3" />
+              <CheckSquare className="h-8 w-8 text-slate-300 mx-auto mb-3" />
               <p className="text-sm text-slate-500 font-medium">Tidak ada permohonan yang menunggu persetujuan.</p>
             </div>
           )}
         </div>
 
-        {/* Account Activation Card (Fitur 4) */}
-        <div className="bg-white border border-slate-100 rounded-2xl shadow-sm p-6 overflow-hidden">
+        {/* Recent Reservations (processed) */}
+        {recentReservations && recentReservations.length > 0 && (
+          <div className="card p-6 overflow-hidden animate-fade-in-up fill-mode-both delay-300">
+            <div className="flex items-center gap-2 mb-6 border-b border-slate-100 pb-4">
+              <History className="h-5 w-5 text-blue-700" />
+              <h2 className="text-lg font-bold text-slate-900">Riwayat Diproses</h2>
+            </div>
+
+            <div className="overflow-x-auto -mx-6">
+              <div className="inline-block min-w-full align-middle px-6">
+                <table className="min-w-full">
+                  <thead>
+                    <tr>
+                      <th className="table-header">Peminjam</th>
+                      <th className="table-header">Ruangan</th>
+                      <th className="table-header">Tanggal</th>
+                      <th className="table-header">Waktu</th>
+                      <th className="table-header">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {recentReservations.map((r) => (
+                      <tr key={r.id} className="table-row">
+                        <td className="table-cell font-semibold text-slate-900">{r.borrower_name}</td>
+                        {/* @ts-expect-error -- relasi rooms via join */}
+                        <td className="table-cell text-slate-800">{r.rooms?.name}</td>
+                        <td className="table-cell">{r.date}</td>
+                        <td className="table-cell">
+                          {r.start_time?.slice(0, 5)} – {r.end_time?.slice(0, 5)}
+                        </td>
+                        <td className="table-cell">
+                          <StatusBadge status={r.status} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Account Activation Card */}
+        <div className="card p-6 overflow-hidden animate-fade-in-up fill-mode-both delay-400">
           <div className="flex items-center gap-2 mb-6 border-b border-slate-100 pb-4">
             <UserCheck className="h-5 w-5 text-blue-700" />
             <h2 className="text-lg font-bold text-slate-900">Aktivasi Akun Mahasiswa</h2>
+            {inactiveCount > 0 && (
+              <span className="ml-auto badge badge-pending">{inactiveCount} menunggu</span>
+            )}
           </div>
 
           {inactiveAccounts && inactiveAccounts.length > 0 ? (
             <div className="overflow-x-auto -mx-6">
               <div className="inline-block min-w-full align-middle px-6">
-                <table className="min-w-full divide-y divide-slate-200">
+                <table className="min-w-full">
                   <thead>
                     <tr>
-                      <th className="py-3.5 px-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Nama</th>
-                      <th className="py-3.5 px-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Email</th>
-                      <th className="py-3.5 px-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Tanggal Daftar</th>
-                      <th className="py-3.5 px-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Aksi</th>
+                      <th className="table-header">Nama</th>
+                      <th className="table-header">Email</th>
+                      <th className="table-header">Tanggal Daftar</th>
+                      <th className="table-header">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody>
                     {inactiveAccounts.map((acc) => (
-                      <tr key={acc.id} className="hover:bg-slate-50/50 transition-colors">
-                        <td className="py-4.5 px-4 text-sm font-semibold text-slate-900">{acc.full_name}</td>
-                        <td className="py-4.5 px-4 text-sm text-slate-600">{acc.email}</td>
-                        <td className="py-4.5 px-4 text-sm text-slate-600">
+                      <tr key={acc.id} className="table-row">
+                        <td className="table-cell font-semibold text-slate-900">{acc.full_name || '-'}</td>
+                        <td className="table-cell">{acc.email}</td>
+                        <td className="table-cell">
                           {acc.created_at ? new Date(acc.created_at).toLocaleDateString('id-ID', {
                             day: 'numeric',
                             month: 'short',
                             year: 'numeric',
                           }) : '-'}
                         </td>
-                        <td className="py-4.5 px-4 text-sm">
+                        <td className="table-cell">
                           <AccountButtons profileId={acc.id} />
                         </td>
                       </tr>
@@ -212,7 +287,7 @@ export default async function AdminPage() {
             </div>
           ) : (
             <div className="text-center py-12 border border-dashed border-slate-200 rounded-2xl">
-              <CheckSquare className="h-8 w-8 text-slate-400 mx-auto mb-3" />
+              <CheckSquare className="h-8 w-8 text-slate-300 mx-auto mb-3" />
               <p className="text-sm text-slate-500 font-medium">Semua akun mahasiswa sudah aktif.</p>
             </div>
           )}

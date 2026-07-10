@@ -3,7 +3,7 @@
 import { useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { CheckCircle, AlertCircle, Loader2, ArrowRight, Upload, X, Clock } from '@/app/components/Icons'
+import { CheckCircle, AlertCircle, Loader2, ArrowRight, Upload, X, Clock, Users, DoorOpen } from '@/app/components/Icons'
 
 type Room = { id: string; name: string; capacity: number; facilities: string[] }
 
@@ -31,15 +31,14 @@ export default function BookingForm({
   const [submitting, setSubmitting] = useState(false)
   const [conflictWarning, setConflictWarning] = useState<string | null>(null)
 
+  const selectedRoom = rooms.find((r) => r.id === roomId)
+
   // ═══════════════════════════════════════════════════════════
   // FITUR 1: Cek konflik jadwal sebelum submit
-  // Mengecek apakah ada reservasi "Approved" di ruangan + tanggal
-  // yang sama dengan rentang waktu tumpang tindih (overlap).
   // ═══════════════════════════════════════════════════════════
   async function checkConflict(): Promise<boolean> {
     if (!roomId || !date || !startTime || !endTime) return false
 
-    // Overlap condition: existing.start < new.end AND existing.end > new.start
     const { data: conflicts } = await supabase
       .from('reservations')
       .select('id, start_time, end_time, borrower_name')
@@ -101,7 +100,6 @@ export default function BookingForm({
     setIsError(false)
     setConflictWarning(null)
 
-    // Validasi waktu: end harus setelah start
     if (startTime >= endTime) {
       setMessage('Waktu selesai harus setelah waktu mulai.')
       setIsError(true)
@@ -109,7 +107,6 @@ export default function BookingForm({
       return
     }
 
-    // Cek konflik jadwal
     const hasConflict = await checkConflict()
     if (hasConflict) {
       setSubmitting(false)
@@ -117,7 +114,6 @@ export default function BookingForm({
     }
 
     try {
-      // Upload proposal jika ada
       let proposalUrl: string | null = null
       if (proposalFile) {
         proposalUrl = await uploadProposal()
@@ -135,7 +131,6 @@ export default function BookingForm({
         status: 'Pending',
       }
 
-      // Hanya tambahkan proposal_url jika ada file
       if (proposalUrl) {
         insertData.proposal_url = proposalUrl
       }
@@ -190,31 +185,62 @@ export default function BookingForm({
 
   if (rooms.length === 0) {
     return (
-      <div className="rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 text-center text-slate-500 dark:text-slate-400">
-        Belum ada ruangan terdaftar di fakultas Anda.
+      <div className="text-center py-10 border border-dashed border-slate-200 rounded-2xl">
+        <DoorOpen className="h-8 w-8 text-slate-300 mx-auto mb-3" />
+        <p className="text-sm text-slate-500 font-medium">Belum ada ruangan terdaftar di fakultas Anda.</p>
       </div>
     )
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      {/* Room selector — card style */}
       <div>
-        <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+        <label className="block text-sm font-semibold text-slate-700 mb-2">
           Pilih Ruangan
         </label>
-        <select
-          value={roomId}
-          onChange={(e) => { setRoomId(e.target.value); setConflictWarning(null) }}
-          className="block w-full px-3.5 py-2.5 border border-slate-200 bg-slate-50/50 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900 focus:border-blue-900 text-sm"
-        >
+        <div className="grid grid-cols-1 gap-2 max-h-[200px] overflow-y-auto pr-1">
           {rooms.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.name} (Kapasitas: {r.capacity} mhs)
-            </option>
+            <button
+              key={r.id}
+              type="button"
+              onClick={() => { setRoomId(r.id); setConflictWarning(null) }}
+              className={`w-full text-left p-3 rounded-xl border transition-all duration-200 ${
+                roomId === r.id
+                  ? 'border-blue-500 bg-blue-50/60 ring-2 ring-blue-500/20'
+                  : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <div className={`h-9 w-9 rounded-lg flex items-center justify-center shrink-0 ${
+                  roomId === r.id 
+                    ? 'bg-blue-100 text-blue-700' 
+                    : 'bg-slate-100 text-slate-500'
+                }`}>
+                  <DoorOpen className="h-4 w-4" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <span className={`text-sm font-semibold block ${roomId === r.id ? 'text-blue-800' : 'text-slate-800'}`}>
+                    {r.name}
+                  </span>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="flex items-center gap-1 text-[11px] text-slate-500">
+                      <Users className="h-3 w-3" /> {r.capacity} orang
+                    </span>
+                    {r.facilities?.length > 0 && (
+                      <span className="text-[11px] text-slate-400 truncate">
+                        • {r.facilities.slice(0, 2).join(', ')}{r.facilities.length > 2 ? ` +${r.facilities.length - 2}` : ''}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </button>
           ))}
-        </select>
+        </div>
       </div>
 
+      {/* Date */}
       <div>
         <label className="block text-sm font-semibold text-slate-700 mb-1.5">
           Tanggal Peminjaman
@@ -224,11 +250,12 @@ export default function BookingForm({
           value={date}
           onChange={(e) => { setDate(e.target.value); setConflictWarning(null) }}
           min={new Date().toISOString().split('T')[0]}
-          className="block w-full px-3.5 py-2.5 border border-slate-200 bg-slate-50/50 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900 focus:border-blue-900 text-sm"
+          className="input-field"
           required
         />
       </div>
 
+      {/* Time */}
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-semibold text-slate-700 mb-1.5">
@@ -238,7 +265,7 @@ export default function BookingForm({
             type="time"
             value={startTime}
             onChange={(e) => { setStartTime(e.target.value); setConflictWarning(null) }}
-            className="block w-full px-3.5 py-2.5 border border-slate-200 bg-slate-50/50 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900 focus:border-blue-900 text-sm"
+            className="input-field"
             required
           />
         </div>
@@ -250,12 +277,13 @@ export default function BookingForm({
             type="time"
             value={endTime}
             onChange={(e) => { setEndTime(e.target.value); setConflictWarning(null) }}
-            className="block w-full px-3.5 py-2.5 border border-slate-200 bg-slate-50/50 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900 focus:border-blue-900 text-sm"
+            className="input-field"
             required
           />
         </div>
       </div>
 
+      {/* Purpose */}
       <div>
         <label className="block text-sm font-semibold text-slate-700 mb-1.5">
           Keperluan / Nama Kegiatan
@@ -265,7 +293,7 @@ export default function BookingForm({
           placeholder="Rapat HMJ / Kuliah Pengganti Aljabar"
           value={purpose}
           onChange={(e) => setPurpose(e.target.value)}
-          className="block w-full px-3.5 py-2.5 border border-slate-200 bg-slate-50/50 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-900 focus:border-blue-900 text-sm"
+          className="input-field"
           required
         />
       </div>
@@ -286,7 +314,7 @@ export default function BookingForm({
           />
           <label
             htmlFor="proposal-upload"
-            className="flex items-center gap-3 w-full px-3.5 py-3 border border-dashed border-slate-300 bg-slate-50/50 rounded-xl text-sm cursor-pointer hover:border-blue-400 hover:bg-blue-50/30 transition-all duration-200"
+            className="flex items-center gap-3 w-full px-3.5 py-3 border-2 border-dashed border-slate-200 bg-slate-50/50 rounded-xl text-sm cursor-pointer hover:border-blue-300 hover:bg-blue-50/20 transition-all duration-200"
           >
             <div className="h-9 w-9 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
               <Upload className="h-4 w-4 text-blue-700" />
@@ -295,7 +323,7 @@ export default function BookingForm({
               {proposalFile ? (
                 <span className="text-slate-800 font-medium truncate block">{proposalFile.name}</span>
               ) : (
-                <span className="text-slate-450">Klik untuk pilih file PDF...</span>
+                <span className="text-slate-400">Klik untuk pilih file PDF...</span>
               )}
             </div>
             {proposalFile && (
@@ -316,9 +344,9 @@ export default function BookingForm({
         </div>
       </div>
 
-      {/* Conflict Warning (Fitur 1) */}
+      {/* Conflict Warning */}
       {conflictWarning && (
-        <div className="p-4 rounded-xl border flex gap-2.5 items-start text-sm bg-amber-50 border-amber-200 text-amber-800">
+        <div className="p-4 rounded-xl border flex gap-2.5 items-start text-sm bg-amber-50 border-amber-200 text-amber-800 animate-fade-in-down">
           <Clock className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
           <div>
             <p className="font-semibold mb-1">Jadwal Bertabrakan!</p>
@@ -327,8 +355,9 @@ export default function BookingForm({
         </div>
       )}
 
+      {/* Feedback message */}
       {message && (
-        <div className={`p-4 rounded-xl border flex gap-2.5 items-start text-sm ${
+        <div className={`p-4 rounded-xl border flex gap-2.5 items-start text-sm animate-fade-in-down ${
           isError 
             ? 'bg-rose-50 border-rose-100 text-rose-700' 
             : 'bg-emerald-50 border-emerald-100 text-emerald-700'
@@ -342,10 +371,11 @@ export default function BookingForm({
         </div>
       )}
 
+      {/* Submit */}
       <button
         type="submit"
         disabled={submitting}
-        className="w-full flex justify-center py-2.5 px-4 border border-transparent rounded-xl shadow-md text-sm font-semibold text-white bg-blue-900 hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-900 disabled:opacity-50 transition-all duration-200 cursor-pointer items-center gap-2"
+        className="btn btn-primary w-full btn-lg group"
       >
         {submitting ? (
           <>
@@ -355,7 +385,7 @@ export default function BookingForm({
         ) : (
           <>
             Ajukan Peminjaman
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
           </>
         )}
       </button>
