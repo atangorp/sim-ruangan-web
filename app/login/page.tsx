@@ -95,6 +95,13 @@ export default function LoginPage() {
           RIGHT — Login Form
          ═══════════════════════════════════════════════════ */}
       <div className="flex-1 flex flex-col justify-center py-12 px-6 sm:px-12 lg:px-16 bg-white relative">
+        <div className="absolute top-6 left-6 sm:top-8 sm:left-12 lg:left-16 z-20">
+          <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-slate-900 transition-colors group bg-white/60 backdrop-blur-sm px-3 py-1.5 rounded-full border border-slate-200/50 shadow-sm sm:shadow-none sm:border-transparent sm:bg-transparent sm:px-0 sm:py-0">
+            <ArrowRight className="h-4 w-4 rotate-180 transition-transform group-hover:-translate-x-1" />
+            Kembali ke Beranda
+          </Link>
+        </div>
+
         {/* Subtle background decoration */}
         <div className="absolute top-0 right-0 w-72 h-72 bg-blue-50/40 rounded-full blur-3xl -z-10" />
         <div className="absolute bottom-0 left-0 w-72 h-72 bg-amber-50/30 rounded-full blur-3xl -z-10" />

@@ -98,6 +98,13 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center py-12 px-6 bg-white relative overflow-hidden">
+      <div className="absolute top-6 left-6 md:top-8 md:left-8 z-20">
+        <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-slate-900 transition-colors group bg-white/60 backdrop-blur-sm px-3 py-1.5 rounded-full border border-slate-200/50 shadow-sm md:shadow-none md:border-transparent md:bg-transparent md:px-0 md:py-0">
+          <ArrowRight className="h-4 w-4 rotate-180 transition-transform group-hover:-translate-x-1" />
+          Kembali ke Beranda
+        </Link>
+      </div>
+
       {/* Background decorations */}
       <div className="absolute top-0 right-1/4 w-[500px] h-[500px] bg-gradient-to-br from-blue-100/40 to-indigo-200/30 rounded-full blur-3xl -z-10" />
       <div className="absolute bottom-0 left-1/4 w-[400px] h-[400px] bg-gradient-to-br from-amber-100/30 to-orange-100/20 rounded-full blur-3xl -z-10" />
