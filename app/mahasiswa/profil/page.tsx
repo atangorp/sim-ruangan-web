@@ -114,7 +114,7 @@ export default async function ProfilPage() {
           <div className="rounded-xl bg-blue-50/60 border border-blue-100 p-4 mb-6">
             <p className="text-sm text-blue-800 leading-relaxed">
               <strong>Kenapa perlu menghubungkan Telegram?</strong><br />
-              Agar Anda menerima notifikasi otomatis saat pengajuan peminjaman disetujui atau ditolak oleh Admin, dan bisa melakukan booking langsung dari chat <a href="https://t.me/simruangan_unesa_bot" target="_blank" rel="noopener noreferrer" className="font-bold underline decoration-blue-300 underline-offset-2 hover:text-blue-900 transition-colors">@simruangan_unesa_bot</a>.
+              Agar Anda menerima notifikasi otomatis saat pengajuan peminjaman disetujui atau ditolak oleh Admin, dan bisa melakukan booking langsung dari chat <a href="https://telegram.me/simruangan_unesa_bot" target="_blank" rel="noopener noreferrer" className="font-bold underline decoration-blue-300 underline-offset-2 hover:text-blue-900 transition-colors">@simruangan_unesa_bot</a>.
             </p>
           </div>
 
